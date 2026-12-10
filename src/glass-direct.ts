@@ -95,7 +95,7 @@ export function createDirectGlass(nativeFactory: () => GlassContract | null): Gl
     const source = document.createElement('canvas'), context = source.getContext('2d');
     if (!context) throw new Error('Input canvas unavailable');
     let renderer: Renderer;
-    try { renderer = new library.VPLiquidGlass(canvas, { unit: 1, preserveDrawingBuffer: true, alpha: true }); }
+    try { renderer = new library.VPLiquidGlass(canvas, { unit: 1, preserveDrawingBuffer: false, alpha: true }); }
     catch (error) { canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); throw error; }
     const lost = () => { if (!disposed && !fallingBack) void fallback('context-lost'); };
     canvas.addEventListener('webglcontextlost', lost);
@@ -196,11 +196,12 @@ export function createDirectGlass(nativeFactory: () => GlassContract | null): Gl
   }
   const onVisibility = () => { if (document.hidden) stop(); else { generation++; wake(); } };
   const onPageHide = (event: PageTransitionEvent) => { if (!event.persisted) api.destroy(); else stop(); };
+  const onPageShow = (event: PageTransitionEvent) => { if (event.persisted && !disposed) api.refresh(); };
   const events = ['scroll', 'wheel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'resize'] as const;
   for (const event of events) window.addEventListener(event, wake, passive);
   window.visualViewport?.addEventListener('resize', wake, passive);
   window.visualViewport?.addEventListener('scroll', wake, passive);
-  document.addEventListener('visibilitychange', onVisibility); window.addEventListener('pagehide', onPageHide);
+  document.addEventListener('visibilitychange', onVisibility); window.addEventListener('pagehide', onPageHide); window.addEventListener('pageshow', onPageShow);
   const api: GlassContract & { destroy(): void } = {
     bereit: Promise.resolve(false),
     add(host) {
@@ -223,7 +224,7 @@ export function createDirectGlass(nativeFactory: () => GlassContract | null): Gl
       if (disposed) return; disposed = true; stop();
       for (const event of events) window.removeEventListener(event, wake, true);
       window.visualViewport?.removeEventListener('resize', wake, true); window.visualViewport?.removeEventListener('scroll', wake, true);
-      document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('pagehide', onPageHide);
+      document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('pagehide', onPageHide); window.removeEventListener('pageshow', onPageShow);
       resizeObserver.disconnect(); sourceObserver.disconnect(); native?.destroy?.(); releaseContexts(); records.clear(); status.mode = 'disposed'; stats();
     },
   };
