@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.playwright-mcp/
+artifacts/
+*.tsbuildinfo
+/DEMO-SPEC.md
+/DEPLOYMENT-SPEC.md
+.env
+.env.*
+evidence/
+screenshots/
+captures/
