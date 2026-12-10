@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { X, Sparkles } from 'lucide-react';
 import { GlassSurface } from './GlassSurface';
+import { ContentBoundary, useMotionPolicy } from './motion-components';
+import { animateTo, MOTION, refreshGlassWithin, stopMotion } from './motion';
 
 export function ProductArt({ variant, small = false }: { variant: string; small?: boolean }) {
   const id = useId().replace(/:/g, '');
@@ -22,45 +24,99 @@ export function ProductArt({ variant, small = false }: { variant: string; small?
   </svg>;
 }
 
-export function Modal({ title, subtitle, children, onClose, wide = false, receipt = false }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void; wide?: boolean; receipt?: boolean }) {
-  const container = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+export type ModalDescriptor = { key: string; title: string; subtitle?: string; content: ReactNode; receipt?: boolean; wide?: boolean };
+
+export function Modal({ request, onClose }: { request: ModalDescriptor | null; onClose: () => void }) {
+  const [retained, setRetained] = useState(request !== null);
+  const [shownKey, setShownKey] = useState(request?.key || '');
+  const cache = useRef(new Map<string, ModalDescriptor>());
+  const lastKey = useRef(request?.key || '');
+  if (request) { cache.current.set(request.key, request); lastKey.current = request.key; }
+  const active = retained || request !== null;
+  const frame = useRef<HTMLElement>(null);
+  const scrim = useRef<HTMLDivElement>(null);
+  const closeRef = useRef(onClose); closeRef.current = onClose;
+  const sessionReady = useRef(false);
+  const generation = useRef(0);
   const id = useId();
-  useEffect(() => {
+  const policy = useMotionPolicy();
+  const visibleDescriptor = cache.current.get(shownKey) || request || cache.current.get(lastKey.current);
+  const focusContent = () => {
+    const element = frame.current;
+    if (!element || !sessionReady.current) return;
+    const preferred = element.querySelector<HTMLElement>('[data-autofocus]') || element.querySelector<HTMLElement>('[data-modal-title]');
+    (preferred || element).focus({ preventScroll: true });
+  };
+  useLayoutEffect(() => {
+    if (!active) return;
     const origin = document.activeElement as HTMLElement | null;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const timer = window.setTimeout(() => {
-      const preferred = container.current?.querySelector<HTMLElement>('[data-autofocus]');
-      (preferred || container.current?.querySelector<HTMLElement>('button,input,select'))?.focus();
-    }, 50);
+    sessionReady.current = true;
+    const element = frame.current!;
+    const shade = scrim.current!;
+    element.style.opacity = '0'; shade.style.opacity = '0';
+    focusContent();
     function keydown(event: KeyboardEvent) {
-      if (event.key === 'Escape') closeRef.current();
+      if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); }
       if (event.key !== 'Tab') return;
-      const items = [...(container.current?.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex="0"]') || [])].filter(el => el.getClientRects().length > 0);
-      const first = items[0]; const last = items.at(-1);
-      if (event.shiftKey && (document.activeElement === first || !container.current?.contains(document.activeElement))) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      const items = [...element.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(node => node.getClientRects().length && !node.closest('[inert]'));
+      const first = items[0], last = items.at(-1);
+      if (!first) { event.preventDefault(); element.focus(); return; }
+      const inItems = items.some(item => item === document.activeElement);
+      if (event.shiftKey && (document.activeElement === first || !inItems)) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || !inItems)) { event.preventDefault(); first.focus(); }
     }
     document.addEventListener('keydown', keydown);
     return () => {
-      window.clearTimeout(timer);
+      sessionReady.current = false;
+      ++generation.current;
       document.removeEventListener('keydown', keydown);
       document.body.style.overflow = previous;
+      stopMotion(element, undefined, true); stopMotion(shade, undefined, true);
       const canRestore = origin && origin !== document.body && origin !== document.documentElement
-        && origin.isConnected && origin.tabIndex >= 0
-        && !origin.matches(':disabled,[aria-disabled="true"]')
-        && !origin.closest('[inert],[hidden],[aria-hidden="true"]')
-        && origin.getClientRects().length > 0 && getComputedStyle(origin).visibility !== 'hidden';
+        && origin.isConnected && origin.tabIndex >= 0 && !origin.matches(':disabled,[aria-disabled="true"]')
+        && !origin.closest('[inert],[hidden],[aria-hidden="true"]') && origin.getClientRects().length > 0
+        && getComputedStyle(origin).visibility !== 'hidden';
       const target = canRestore ? origin : document.querySelector<HTMLElement>('.nav-item[aria-current="page"]');
       target?.focus({ preventScroll: true });
     };
-  }, []);
-  return <div className={`modal-overlay ${receipt ? 'receipt-overlay' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <GlassSurface className={`modal ${wide ? 'wide' : ''} ${receipt ? 'receipt-modal' : ''}`} role="dialog" aria-modal="true" aria-labelledby={id} ref={container}>
-      <div className="modal-heading no-print"><div><h2 id={id}>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button className="icon-button" aria-label="Cerrar" onClick={onClose}><X size={20}/></button></div>
-      {children}
+  }, [active]);
+  const open = request !== null;
+  useLayoutEffect(() => {
+    if (!active || !frame.current || !scrim.current) return;
+    const ticket = ++generation.current;
+    const element = frame.current, shade = scrim.current;
+    if (open) {
+      setRetained(true);
+      void animateTo(element, 'opacity', '1', MOTION.modalIn, true);
+      void animateTo(shade, 'opacity', '1', MOTION.modalIn, true);
+    } else {
+      element.focus({ preventScroll: true });
+      void animateTo(shade, 'opacity', '0', MOTION.modalOut);
+      void animateTo(element, 'opacity', '0', MOTION.modalOut).then(done => {
+        if (!done || ticket !== generation.current) return;
+        setRetained(false); cache.current.clear(); setShownKey('');
+      });
+    }
+    return () => { ++generation.current; stopMotion(element, 'opacity'); stopMotion(shade, 'opacity'); };
+  }, [active, open, policy]);
+  if (!active || !visibleDescriptor) return null;
+  return <div className={'modal-overlay ' + (visibleDescriptor.receipt ? 'receipt-overlay' : '')} data-modal-session="true">
+    <div className="modal-scrim" ref={scrim} aria-hidden="true" onMouseDown={() => closeRef.current()}/>
+    <GlassSurface className={'modal ' + (visibleDescriptor.wide ? 'wide ' : '') + (visibleDescriptor.receipt ? 'receipt-modal' : '')} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} ref={frame}>
+      <div className="modal-content-gate" inert={!open}>
+        <ContentBoundary target={lastKey.current} kind="content" onReady={focusContent} onOutgoing={() => frame.current?.focus({ preventScroll: true })} onCommit={key => {
+          setShownKey(key);
+          for (const old of cache.current.keys()) if (old !== key && old !== lastKey.current) cache.current.delete(old);
+          refreshGlassWithin(frame.current);
+        }}>
+          {key => { const descriptor = cache.current.get(key) || visibleDescriptor; return <>
+            <div className="modal-heading no-print"><div><h2 id={id} tabIndex={-1} data-modal-title>{descriptor.title}</h2>{descriptor.subtitle && <p>{descriptor.subtitle}</p>}</div><button className="icon-button" aria-label="Cerrar" onClick={() => closeRef.current()}><X size={20}/></button></div>
+            {descriptor.content}
+          </>; }}
+        </ContentBoundary>
+      </div>
     </GlassSurface>
   </div>;
 }
