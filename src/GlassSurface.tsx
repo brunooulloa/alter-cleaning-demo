@@ -1,5 +1,8 @@
 import { createElement, forwardRef, useImperativeHandle, useLayoutEffect, useRef, type HTMLAttributes } from 'react';
 import { motionEasing } from './motion';
+import { createSynchronizedGlass, glassSyncEnabled } from './glass-sync';
+import { createDirectGlass } from './glass-direct';
+import './glass-direct.css';
 
 type GlassUI = {
   bereit: Promise<boolean>;
@@ -19,7 +22,13 @@ export function initializeGlass() {
   motionEasing();
   if (window.__alterGlassUI) return window.__alterGlassUI;
   if (!window.AgenticLiquidGlass) return null;
-  const ui = window.AgenticLiquidGlass.glassUI({ backdrop: '#glass-backdrop', accent: '#777777' });
+  const nativeFactory = () => window.AgenticLiquidGlass!.glassUI({ backdrop: '#glass-backdrop', accent: '#777777' });
+  let ui: GlassUI | null;
+  if (new URLSearchParams(window.location.search).get('glass') === 'direct') ui = createDirectGlass(nativeFactory);
+  else {
+    const native = nativeFactory();
+    ui = native && glassSyncEnabled(window.location.search) ? createSynchronizedGlass(native) : native;
+  }
   window.__alterGlassUI = ui;
   return ui;
 }

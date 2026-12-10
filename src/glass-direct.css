@@ -1,0 +1,9 @@
+/* The opt-in GPU output stays in its semantic host and shares the material handoff. */
+.prism-direct-output{position:absolute;z-index:-1;overflow:hidden;pointer-events:none;opacity:0;transition:opacity var(--motion-context-in) var(--motion-ease),filter var(--motion-control) var(--motion-ease)}
+.prism-direct-canvas{position:absolute;top:0;max-width:none;pointer-events:none}
+.prism-direct-output.an{opacity:1}
+.prism-direct-output.retained{transition:filter var(--motion-control) var(--motion-ease)}
+.prism-surface.prism-direct-ready::before{opacity:0}
+a.prism-surface:hover>.prism-direct-output,button.prism-surface:hover>.prism-direct-output,[role=button].prism-surface:hover>.prism-direct-output{filter:brightness(1.16)}
+@media(prefers-reduced-motion:reduce){.prism-direct-output{transition:none!important}}
+@media print{.prism-direct-output{display:none!important}}

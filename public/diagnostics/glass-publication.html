@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es" data-glass-manual>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f5f5">
+    <title>ALTER · Publicación de Prism</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./glass-publication.css">
+    <script src="../glass/own-presets.js"></script>
+    <script src="../glass/agentic-liquid-glass.js"></script>
+    <script type="module" src="./glass-publication.js"></script>
+  </head>
+  <body>
+    <canvas id="backdrop" aria-hidden="true"></canvas>
+    <main>
+      <header>
+        <a class="brand" href="../">ALTER <span>Laboratorio</span></a>
+        <h1>Un cristal. Dos salidas.</h1>
+        <p>Compará cómo se presenta el mismo cuadro de Prism mientras desplazás la página.</p>
+      </header>
+      <div class="toolbar">
+        <div class="modes" role="group" aria-label="Presentación del cristal">
+          <button type="button" data-mode="copy" aria-pressed="true">Copia 2D</button>
+          <button type="button" data-mode="direct" aria-pressed="false">WebGL directo</button>
+          <button type="button" data-mode="compare" aria-pressed="false">Comparación</button>
+        </div>
+        <p id="mode-description">Canvas WebGL → copia a un canvas 2D.</p>
+      </div>
+      <p id="status" role="status">Preparando el panel…</p>
+      <details>
+        <summary>Cómo comparar en tu dispositivo</summary>
+        <p>Probá Copia 2D → WebGL directo → Copia 2D con desplazamientos lentos y rápidos, cambios de dirección y de tamaño. En Comparación, la mitad izquierda es directa y la derecha es la copia del mismo cuadro, sin cambiar escala ni entrada.</p>
+        <p>Usá la misma pestaña en primer plano y anotá el dispositivo, sistema, versión de Safari y modo de energía. Las mediciones de abajo describen envíos de trabajo; no miden cuadros presentados por la pantalla.</p>
+      </details>
+      <section class="stage" aria-label="Panel de prueba sobre fondo fijo">
+        <div class="comparison-labels" aria-hidden="true"><span>WebGL directo</span><span>Copia 2D</span></div>
+        <article id="panel" class="panel">
+          <canvas id="gpu-output" aria-hidden="true"></canvas>
+          <canvas id="copy-output" aria-hidden="true"></canvas>
+          <div class="panel-content">
+            <span class="eyebrow">PRISM ORIGINAL</span>
+            <h2>El mismo panel.<br>El mismo fondo.</h2>
+            <p>Desplazá la página y observá el borde, el reflejo y el fondo a través del cristal.</p>
+            <div class="panel-footer"><span>Una sola instancia WebGL</span><span>01</span></div>
+          </div>
+          <div class="comparison-divider" aria-hidden="true"></div>
+        </article>
+        <div class="scroll-guide" aria-hidden="true"><span>Seguí desplazando</span><i></i><span>El fondo permanece fijo</span></div>
+      </section>
+      <section class="measurements" aria-labelledby="measurements-title">
+        <h2 id="measurements-title">Mediciones de envío</h2>
+        <p>El render se solicita por actividad. No hay un bucle permanente ni un contador de FPS de pantalla.</p>
+        <div class="measurement-actions"><button type="button" id="summarize">Ver mediciones</button><button type="button" id="reset">Reiniciar medición</button></div>
+        <pre id="report" aria-live="polite">Desplazá la página y elegí «Ver mediciones».</pre>
+      </section>
+      <footer>Diagnóstico aislado · No modifica ventas ni inventario.</footer>
+    </main>
+  </body>
+</html>
