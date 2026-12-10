@@ -63,3 +63,6 @@ button:not([data-glass]):focus-visible,a:focus-visible,input:focus-visible,selec
 .prism-surface[data-motion-arrived="true"]{animation:none}
 
 .prism-surface:not(.lg-fertig){backdrop-filter:blur(12px)}
+/* Explicit #glass-backdrop mode leaves this automatic global-light layer blank;
+   it must not contribute document scroll extent. Per-surface lighting stays active. */
+body > canvas.lg-licht{display:none}
