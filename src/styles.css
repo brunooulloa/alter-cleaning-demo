@@ -85,7 +85,5 @@ button:not([data-glass]):active:not(:disabled){transition-duration:var(--motion-
 .prism-surface::before{content:'';position:absolute;inset:-1px;z-index:-2;pointer-events:none;border:1px solid var(--glass-surface-border);border-radius:inherit;background:var(--glass-surface-fill);box-shadow:var(--glass-surface-shadow);backdrop-filter:blur(12px);opacity:1;transition:opacity var(--motion-context-in) var(--motion-ease)}
 .prism-surface:has(>canvas.lg-leinwand.an)::before{opacity:0}
 .prism-surface>canvas.lg-leinwand{transition:opacity var(--motion-context-in) var(--motion-ease),filter var(--motion-control) var(--motion-ease)}
-.prism-surface[data-material-rebind]::before{transition:none}
-.prism-surface[data-material-rebind]>canvas.lg-leinwand{transition:filter var(--motion-control) var(--motion-ease)}
 @media(prefers-reduced-motion:reduce){.prism-surface::before,.prism-surface>canvas.lg-leinwand{transition:none!important}.cart-row-ghost{display:none}}
 @media print{.modal-scrim,.cart-row-ghost{display:none!important}.modal-overlay,.modal,.modal-content-gate,.motion-boundary,#print-receipt{opacity:1!important;transform:none!important;animation:none!important;transition:none!important}.prism-surface::before{display:none!important}}

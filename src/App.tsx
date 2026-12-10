@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { LayoutDashboard, ShoppingBag, Package, ReceiptText, Plus, ArrowUpRight, ArrowRight, ChevronRight, Search, X, Minus, Trash2, ShoppingCart, Banknote, CreditCard, Landmark, Check, CheckCircle2, AlertCircle, CircleHelp, RotateCcw, SlidersHorizontal, Printer, CalendarDays, ArrowDownLeft, Leaf, Box, Wallet, CircleDollarSign } from 'lucide-react';
 import { CATEGORIES, STORAGE_KEY, formatMoney, parseMoney, cartTotal, cartUnits, dateInPeriod, type DemoState, type Product, type Sale, type CartLine, type PaymentMethod } from './domain';
 import { Modal, ProductArt, EmptyState } from './components';
@@ -19,27 +19,34 @@ const money = formatMoney;
 
 function Backdrop() {
   const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    let disposed = false, lastWidth = 0, lastHeight = 0;
     const refreshGlass = () => initializeGlass()?.refresh();
+    const refreshReady = () => { const ui = initializeGlass(); if (ui) void ui.bereit.then(() => { if (!disposed) ui.refresh(); }); };
     function draw() {
       const canvas = ref.current; if (!canvas) return;
-      const width = window.innerWidth, height = window.innerHeight;
-      canvas.width = width; canvas.height = height;
+      const bounds = canvas.getBoundingClientRect();
+      const width = Math.round(bounds.width), height = Math.round(bounds.height);
+      if (width <= 0 || height <= 0 || (width === lastWidth && height === lastHeight)) return;
+      lastWidth = width; lastHeight = height;
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
       const ctx = canvas.getContext('2d'); if (!ctx) return;
+      const artHeight = Math.max(844, width * 1000 / 1440);
       ctx.fillStyle = '#f6f6f6'; ctx.fillRect(0, 0, width, height);
       const gradient = ctx.createRadialGradient(width * .65, 0, 0, width * .65, 0, width * .76);
       gradient.addColorStop(0, '#ececec'); gradient.addColorStop(.52, '#f6f6f6'); gradient.addColorStop(1, '#f4f4f4');
       ctx.fillStyle = gradient; ctx.fillRect(0, 0, width, height);
       ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = width * .11;
-      ctx.beginPath(); ctx.ellipse(width * .9, height * .05, width * .50, height * .53, -.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(width * .9, artHeight * .05, width * .50, artHeight * .53, -.5, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = '#ffffff80'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(width * .9, height * .05, width * .57, height * .64, -.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(width * .9, artHeight * .05, width * .57, artHeight * .64, -.5, 0, Math.PI * 2); ctx.stroke();
       refreshGlass();
     }
-    let resizeFrame = 0;
-    const resized = () => { if (!resizeFrame) resizeFrame = requestAnimationFrame(() => { resizeFrame = 0; draw(); }); };
-    draw(); window.addEventListener('resize', resized); window.addEventListener('load', refreshGlass);
-    return () => { window.removeEventListener('resize', resized); cancelAnimationFrame(resizeFrame); window.removeEventListener('load', refreshGlass); };
+    draw(); refreshReady();
+    const observer = new ResizeObserver(draw); if (ref.current) observer.observe(ref.current);
+    window.addEventListener('resize', draw); window.addEventListener('load', refreshReady);
+    return () => { disposed = true; observer.disconnect(); window.removeEventListener('resize', draw); window.removeEventListener('load', refreshReady); };
   }, []);
   return <canvas ref={ref} id="glass-backdrop" data-glass-static="true" aria-hidden="true"/>;
 }

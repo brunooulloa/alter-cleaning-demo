@@ -1,5 +1,4 @@
 import { createElement, forwardRef, useImperativeHandle, useLayoutEffect, useRef, type HTMLAttributes } from 'react';
-import { useMotionPolicy } from './motion-components';
 import { motionEasing } from './motion';
 
 type GlassUI = {
@@ -33,9 +32,6 @@ export const GlassSurface = forwardRef<HTMLElement, GlassSurfaceProps>(function 
   { as = 'div', className = '', children, ...props }, forwardedRef,
 ) {
   const host = useRef<HTMLElement>(null);
-  const previousPolicy = useRef<string | null>(null);
-  const policy = useMotionPolicy();
-  const renderedPolicy = useRef(policy); renderedPolicy.current = policy;
   useImperativeHandle(forwardedRef, () => host.current!, []);
   useLayoutEffect(() => {
     const element = host.current;
@@ -46,11 +42,8 @@ export const GlassSurface = forwardRef<HTMLElement, GlassSurfaceProps>(function 
       if (!ui) return;
       void ui.bereit.then(() => {
         if (disposed || !element.isConnected) return;
-        const currentPolicy = policy;
-        if (previousPolicy.current && previousPolicy.current !== currentPolicy) ui.remove(element);
         ui.add(element);
         ui.refresh(element);
-        previousPolicy.current = currentPolicy;
       });
     };
     register();
@@ -58,12 +51,10 @@ export const GlassSurface = forwardRef<HTMLElement, GlassSurfaceProps>(function 
     return () => {
       disposed = true;
       window.removeEventListener('load', register);
-      // Public follow changes require re-registration; a retained, painted material does not re-enter.
-      if (renderedPolicy.current !== policy && element.querySelector(':scope > canvas.lg-leinwand.an')) element.dataset.materialRebind = 'true';
       // Disconnect the vendor observer before React detaches the host, including effect replays.
       window.__alterGlassUI?.remove(element);
     };
-  }, [policy]);
+  }, []);
   return createElement(as, {
     ...props,
     ref: host,
@@ -71,7 +62,6 @@ export const GlassSurface = forwardRef<HTMLElement, GlassSurfaceProps>(function 
     'data-glass': 'card',
     'data-glass-preset': 'Prism',
     'data-glass-source': '#glass-backdrop',
-    'data-glass-follow': policy === 'fine' ? 'on' : 'off',
-    'data-motion-policy': policy,
+    'data-glass-follow': 'off',
   }, children);
 });
